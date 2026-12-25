@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>文件管理 · 机内存储</title>
+<style>
+:root{--bg:#06111d;--panel:#0b1c2c;--panel2:#102538;--line:#1c3a52;--text:#e7f1fa;--muted:#8fa9be;--accent:#39b9ef;--accent2:#2a9fce;--danger:#ff6b72;--ok:#52d6a3}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.42;cursor:not-allowed}
+a{color:inherit}
+.wrap{max-width:1120px;min-height:100vh;margin:0 auto;padding:22px 18px 14px;display:flex;flex-direction:column;gap:12px}
+body.embedded .wrap{min-height:100%;padding-top:14px}
+body.embedded .apphead{display:none}
+.apphead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:2px 2px 4px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brandMark{width:5px;height:24px;border-radius:3px;background:var(--accent);box-shadow:0 0 14px rgba(57,185,239,.35)}
+h1{font-size:22px;line-height:1.25;margin:0;font-weight:650;letter-spacing:.02em;white-space:nowrap}
+.scope{color:var(--accent);font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.capacity{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.navline{display:flex;align-items:center;gap:8px;min-width:0}
+.crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;padding:3px 1px}
+.crumbs::-webkit-scrollbar{display:none}
+.crumb{border:0;background:none;color:var(--muted);padding:4px 7px;border-radius:6px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb:hover{color:var(--text);background:rgba(57,185,239,.09)}
+.crumb.current{color:var(--text);font-weight:600}
+.sep{color:#4f7088;flex:none;font-size:12px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.group{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:6px 14px;color:var(--text);background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .15s,border-color .15s,transform .08s}
+.btn:hover:not(:disabled){background:#15354e;border-color:#2a678d}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:focus-visible,.crumb:focus-visible,.act:focus-visible,.nameBtn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:linear-gradient(180deg,#27aadb,#1e8dbb);border-color:#38bdf0;color:white;font-weight:600}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,#31b7e8,#239bc9);border-color:#61d0fa}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 10px}
+.btn.ghost:hover:not(:disabled){background:rgba(57,185,239,.08);border-color:transparent;color:var(--text)}
+.btn.dangerSolid{background:#c9434b;border-color:#ef6d75;color:white;font-weight:600}
+.btn.dangerSolid:hover:not(:disabled){background:#db5058;border-color:#ff8b92}
+.notice{border:1px solid var(--line);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;background:var(--panel);font-size:13px}
+.notice.success{border-color:rgba(82,214,163,.35);background:rgba(42,157,121,.12);color:#94ebc8}
+.notice.error{border-color:rgba(255,107,114,.38);background:rgba(186,60,68,.13);color:#ffb0b4}
+.notice .retry{margin-left:auto;flex:none;border:1px solid currentColor;color:inherit;background:transparent;border-radius:6px;padding:2px 10px;font-size:12px}
+.board{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(13,31,48,.88),rgba(8,23,37,.92));overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 105px 160px 230px;align-items:center;gap:10px;padding:0 14px;min-height:49px;border-top:1px solid rgba(28,58,82,.62)}
+.row:first-child{border-top:0}
+.row.header{min-height:36px;background:rgba(19,45,67,.48);color:var(--muted);font-size:12px;letter-spacing:.02em}
+.row.item{transition:background .12s}
+.row.item:hover{background:rgba(49,154,208,.075)}
+.cell{min-width:0}
+.nameCell{display:flex;align-items:center;gap:10px;min-width:0}
+.icon{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:#73bce7}
+.icon.dir{color:#f4c65d}
+.icon.link,.icon.other{color:var(--muted)}
+.nameBtn{border:0;background:none;padding:6px 0;color:var(--text);text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.nameBtn:hover{color:#6ad3ff;text-decoration:underline;text-underline-offset:3px}
+.fileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 0}
+.nameBtn,.fileName{font-weight:500}
+.sizeCell,.timeCell{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ops{display:flex;align-items:center;justify-content:flex-end;gap:4px;white-space:nowrap}
+.act{border:0;background:none;color:#78c9ed;padding:6px 7px;border-radius:6px;font-size:12px;text-decoration:none;display:inline-block}
+.act:hover:not(:disabled){background:rgba(57,185,239,.12);color:#a4e3ff}
+.act.del{color:#ff989e}
+.act.del:hover:not(:disabled){background:rgba(255,107,114,.11);color:#ffc0c4}
+.act:disabled{opacity:.42;cursor:not-allowed}
+.board.busy .row.item{opacity:.65;pointer-events:none}
+.empty{padding:42px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+.empty strong{display:block;color:#b8cedf;font-size:14px;font-weight:500;margin-bottom:3px}
+.progress{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--panel)}
+.progressText{display:flex;justify-content:space-between;gap:12px;color:#b8d8ea;font-size:12px;margin-bottom:7px;overflow-wrap:anywhere}
+.progressText span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:#183348;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#218fc0,#55d2ff);border-radius:inherit;transition:width .1s linear}
+.foot{color:#607e94;font-size:11px;text-align:center;margin-top:auto;padding:4px 0 0;line-height:1.7}
+.overlay{position:fixed;inset:0;z-index:1000;background:rgba(2,9,16,.76);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+.dialog{width:min(410px,100%);background:#0d2133;border:1px solid #244a66;border-radius:14px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.5);animation:pop .12s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(5px) scale(.985)}to{opacity:1;transform:none}}
+.dialog h2{margin:0 0 8px;font-size:17px;font-weight:650}
+.dialog p{margin:0;color:#b4c9da;font-size:13px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-line}
+.dialog input{margin-top:14px;width:100%;height:38px;padding:7px 10px;border-radius:8px;border:1px solid #2c5877;background:#071725;color:var(--text);outline:none}
+.fieldErr{color:#ff9da3;font-size:12px;margin-top:6px}
+.dialogActions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:760px){
+ .wrap{padding:16px 10px 12px;gap:10px}
+ h1{font-size:19px}
+ .row{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:0 9px;min-height:50px}
+ .row .sizeCell,.row .timeCell,.row.header{display:none}
+ .act{padding:7px 5px}
+ .btn{padding:6px 12px}
+ .toolbar{gap:7px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="apphead">
+  <div class="brand"><span class="brandMark"></span><h1>文件管理</h1><span class="scope">机内存储</span></div>
+  <div id="capacity" class="capacity" hidden></div>
+ </header>
+ <div class="navline">
+  <nav id="crumbs" class="crumbs" aria-label="当前文件夹路径"></nav>
+  <button id="refresh" class="btn ghost" type="button" title="重新读取当前文件夹">刷新</button>
+ </div>
+ <div class="toolbar">
+  <div class="group"><button id="up" class="btn" type="button">↑ 上一级</button></div>
+  <div class="group">
+   <button id="mkdir" class="btn" type="button">新建文件夹</button>
+   <button id="upload" class="btn primary" type="button">↑ 上传文件</button>
+   <input id="picker" type="file" multiple hidden>
+  </div>
+ </div>
+ <div id="notice" class="notice" role="status" hidden></div>
+ <div id="progress" class="progress" hidden>
+  <div class="progressText"><span id="progressName"></span><span id="progressPct"></span></div>
+  <div class="bar"><i id="progressBar"></i></div>
+ </div>
+ <main id="board" class="board" aria-label="文件列表">
+  <div class="row header"><span class="cell">名称</span><span class="cell sizeCell">大小</span><span class="cell timeCell">修改时间</span><span class="cell ops">操作</span></div>
+  <div id="list"></div>
+ </main>
+ <div class="foot">仅显示原厂共享的「机内存储」· 修改会立即写入设备，其他共享设备也能看到</div>
+</div>
+<div id="overlay" class="overlay" hidden>
+ <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+  <h2 id="dialogTitle"></h2><p id="dialogMsg"></p>
+  <div id="field" hidden><input id="dialogInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="255"><div id="fieldErr" class="fieldErr" hidden></div></div>
+  <div class="dialogActions"><button id="dialogCancel" class="btn" type="button">取消</button><button id="dialogOk" class="btn" type="button">确定</button></div>
+ </div>
+</div>
+<script>
+(function () {
+ "use strict";
+ var embedded = false;
+ try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+ if (embedded) document.body.classList.add("embedded");
+ var current = "", entries = [], busy = false;
+ var els = {};
+ ["crumbs","capacity","refresh","up","mkdir","upload","picker","notice","progress","progressName","progressPct","progressBar","board","list","overlay","dialogTitle","dialogMsg","field","dialogInput","fieldErr","dialogCancel","dialogOk"].forEach(function (id) { els[id] = document.getElementById(id); });
+ var ICONS = {
+  dir: '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.2c.67 0 1.3.27 1.77.75l1.1 1.1c.24.24.57.37.9.37h5.03A2.5 2.5 0 0 1 21 8.72v8.78a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Zm2.5-.9a.9.9 0 0 0-.9.9v11c0 .5.4.9.9.9h13a.9.9 0 0 0 .9-.9V9.33a.9.9 0 0 0-.9-.9h-4.13c-.93 0-1.82-.37-2.48-1.03l-.74-.74a.9.9 0 0 0-.64-.26H5.5Z"/></svg>',
+  file: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3.5h7.2L18.5 8.8V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V5A1.5 1.5 0 0 1 6 3.5Zm.5 2A.5.5 0 0 0 6 6v13.5a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5V10.1h-3.6a1 1 0 0 1-1-1V5.5h-7Zm8 0v2.6h2.6l-2.6-2.6Z"/></svg>',
+  other: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5 2.8 20h18.4L12 3.5Zm0 3.1 5.8 10.9H6.2L12 6.6Zm-.9 3.3v3.5h1.8v-3.5h-1.8Zm0 5v1.8h1.8v-1.8h-1.8Z"/></svg>'
+ };
+ ICONS.link = ICONS.other;
+ function fullPath(name) { return current ? current + "/" + name : name; }
+ function fmtSize(n) {
+  if (typeof n !== "number" || !isFinite(n) || n < 0) return "—";
+  if (n < 1024) return Math.round(n) + " B";
+  var units = ["KB","MB","GB","TB"], v = n, i = -1;
+  do { v /= 1024; i++; } while (v >= 1024 && i < units.length - 1);
+  return v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2) + " " + units[i];
+ }
+ function pad(n) { return n < 10 ? "0" + n : String(n); }
+ function fmtDate(ms) {
+  if (!ms) return "—";
+  var d = new Date(ms);
+  if (isNaN(d.getTime())) return "—";
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+ }
+ function showNotice(msg, type, retry) {
+  els.notice.className = "notice " + (type || "");
+  els.notice.replaceChildren();
+  var span = document.createElement("span"); span.textContent = msg; els.notice.appendChild(span);
+  if (retry) { var b = document.createElement("button"); b.type = "button"; b.className = "retry"; b.textContent = "重试"; b.addEventListener("click", function () { load(current, false); }); els.notice.appendChild(b); }
+  els.notice.hidden = false;
+ }
+ function hideNotice() { els.notice.hidden = true; els.notice.replaceChildren(); }
+ function setBusy(v) {
+  busy = v;
+  els.refresh.disabled = v; els.up.disabled = v || !current; els.mkdir.disabled = v; els.upload.disabled = v; els.picker.disabled = v;
+  els.board.classList.toggle("busy", v);
+  els.list.querySelectorAll("button").forEach(function (b) { b.disabled = v; });
+ }
+ function emptyRow(title, detail) {
+  var d = document.createElement("div"); d.className = "empty";
+  var s = document.createElement("strong"); s.textContent = title; d.appendChild(s);
+  var p = document.createElement("span"); p.textContent = detail; d.appendChild(p); return d;
+ }
+ function renderCrumbs(p) {
+  els.crumbs.replaceChildren();
+  var parts = p ? p.split("/") : [], names = ["机内存储"].concat(parts), acc = "";
+  names.forEach(function (name, i) {
+   if (i > 0) acc = acc ? acc + "/" + parts[i - 1] : parts[i - 1];
+   if (i > 0) { var sep = document.createElement("span"); sep.className = "sep"; sep.textContent = "/"; els.crumbs.appendChild(sep); }
+   var target = i === 0 ? "" : acc;
+   var b = document.createElement("button"); b.type = "button"; b.className = "crumb" + (i === names.length - 1 ? " current" : ""); b.textContent = name; b.title = name;
+   b.addEventListener("click", function () { if (!busy && target !== current) load(target, false); });
+   els.crumbs.appendChild(b);
+  });
+  els.crumbs.scrollLeft = els.crumbs.scrollWidth;
+ }
+ function renderEntries() {
+  els.list.replaceChildren();
+  if (!entries.length) { els.list.appendChild(emptyRow("这个文件夹是空的", "点击右上角「上传文件」，把电脑上的文件放到这里。")); return; }
+  entries.forEach(function (e) {
+   var kind = e.kind || "file", p = fullPath(e.name);
+   var row = document.createElement("div"); row.className = "row item"; row.setAttribute("role", "listitem");
+   var nameCell = document.createElement("div"); nameCell.className = "cell nameCell";
+   var icon = document.createElement("span"); icon.className = "icon " + kind; icon.innerHTML = ICONS[kind] || ICONS.other; nameCell.appendChild(icon);
+   if (kind === "dir") {
+    var nb = document.createElement("button"); nb.type = "button"; nb.className = "nameBtn"; nb.textContent = e.name; nb.title = e.name;
+    nb.addEventListener("click", function () { if (!busy) load(p, false); }); nameCell.appendChild(nb);
+   } else { var nm = document.createElement("span"); nm.className = "fileName"; nm.textContent = e.name; nm.title = e.name; nameCell.appendChild(nm); }
+   row.appendChild(nameCell);
+   var sz = document.createElement("span"); sz.className = "cell sizeCell"; sz.textContent = kind === "dir" ? "—" : fmtSize(e.size); row.appendChild(sz);
+   var tm = document.createElement("span"); tm.className = "cell timeCell"; tm.textContent = kind === "dir" ? "—" : fmtDate(e.modTime); tm.title = tm.textContent; row.appendChild(tm);
+   var ops = document.createElement("span"); ops.className = "cell ops";
+   if (kind === "dir" || kind === "file") {
+    if (kind === "dir") {
+     var open = document.createElement("button"); open.type = "button"; open.className = "act"; open.textContent = "打开"; open.addEventListener("click", function () { if (!busy) load(p, false); }); ops.appendChild(open);
+    } else {
+     var dl = document.createElement("a"); dl.className = "act"; dl.textContent = "下载"; dl.href = "api/download?path=" + encodeURIComponent(p); dl.setAttribute("download", e.name); ops.appendChild(dl);
+    }
+    var rn = document.createElement("button"); rn.type = "button"; rn.className = "act"; rn.textContent = "重命名"; rn.addEventListener("click", function () { renameEntry(e); }); ops.appendChild(rn);
+    var del = document.createElement("button"); del.type = "button"; del.className = "act del"; del.textContent = "删除"; del.addEventListener("click", function () { deleteEntry(e); }); ops.appendChild(del);
+   } else { var na = document.createElement("span"); na.className = "sizeCell"; na.textContent = "不支持操作"; ops.appendChild(na); }
+   row.appendChild(ops); els.list.appendChild(row);
+  });
+ }
+ async function api(url, options) {
+  options = options || {}; options.headers = Object.assign({"X-UFI-File": "1"}, options.headers || {});
+  var r;
+  try { r = await fetch(url, options); } catch (e) { throw new Error("无法连接文件服务，请确认服务正在运行"); }
+  var data = null; try { data = await r.json(); } catch (e) { throw new Error("服务返回异常（HTTP " + r.status + "）"); }
+  if (!r.ok || !data || !data.ok) throw new Error((data && data.error) || ("操作失败（HTTP " + r.status + "）"));
+  return data;
+ }
+ async function load(p, keepNotice) {
+  if (!keepNotice) hideNotice();
+  setBusy(true);
+  if (!entries.length || p !== current) { els.list.replaceChildren(emptyRow("正在读取…", "请稍候")); }
+  try {
+   var data = await api("api/list?path=" + encodeURIComponent(p));
+   current = data.path || ""; entries = Array.isArray(data.entries) ? data.entries : [];
+   renderCrumbs(current); renderEntries();
+   if (typeof data.free === "number") { els.capacity.hidden = false; els.capacity.textContent = "可用 " + fmtSize(data.free); els.capacity.title = typeof data.total === "number" ? "共享总容量 " + fmtSize(data.total) : ""; }
+   return true;
+  } catch (e) {
+   if (!entries.length || p !== current) els.list.replaceChildren(emptyRow("暂时无法读取文件列表", "请检查设备上的原厂文件共享是否仍在运行。"));
+   showNotice(e.message, "error", true); return false;
+  } finally { setBusy(false); }
+ }
+ function askDialog(opts) {
+  return new Promise(function (resolve) {
+   var settled = false, lastFocus = document.activeElement;
+   els.dialogTitle.textContent = opts.title; els.dialogMsg.textContent = opts.message || ""; els.dialogMsg.hidden = !opts.message;
+   els.field.hidden = !opts.input; els.fieldErr.hidden = true; els.dialogInput.value = opts.value || ""; els.dialogInput.removeAttribute("aria-invalid");
+   els.dialogOk.textContent = opts.confirmText || "确定"; els.dialogOk.className = "btn " + (opts.danger ? "dangerSolid" : "primary"); els.dialogCancel.textContent = opts.cancelText || "取消";
+   els.overlay.hidden = false;
+   function close(value) { if (settled) return; settled = true; els.overlay.hidden = true; document.removeEventListener("keydown", onKey, true); els.dialogInput.removeEventListener("input", onInput); els.dialogInput.removeEventListener("keydown", onInputKey); els.overlay.removeEventListener("mousedown", onBackdrop); if (lastFocus && lastFocus.focus) { try { lastFocus.focus({preventScroll:true}); } catch (e) {} } resolve(value); }
+   function problem(v) { if (!v) return "名称不能为空"; if (v === "." || v === "..") return "不能使用 . 或 .. 作为名称"; if (/[\/\\\u0000-\u001f\u007f]/.test(v)) return "名称不能包含 / 或 \\ 等特殊字符"; if (new TextEncoder().encode(v).length > 255) return "名称过长，请控制在 255 字节以内"; return ""; }
+   function submit() {
+    if (!opts.input) { close(true); return; }
+    var v = els.dialogInput.value.trim(), err = problem(v);
+    if (err) { els.fieldErr.textContent = err; els.fieldErr.hidden = false; els.dialogInput.setAttribute("aria-invalid", "true"); els.dialogInput.focus(); return; }
+    close(v);
+   }
+   function onInput() { els.fieldErr.hidden = true; els.dialogInput.removeAttribute("aria-invalid"); }
+   function onInputKey(ev) { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); submit(); } }
+   function onKey(ev) { if (ev.key === "Escape") { ev.preventDefault(); close(null); } }
+   function onBackdrop(ev) { if (ev.target === els.overlay) close(null); }
+   els.dialogOk.onclick = submit; els.dialogCancel.onclick = function () { close(null); };
+   els.dialogInput.addEventListener("input", onInput); els.dialogInput.addEventListener("keydown", onInputKey); document.addEventListener("keydown", onKey, true); els.overlay.addEventListener("mousedown", onBackdrop);
+   if (opts.input) { els.dialogInput.focus(); var dot = (opts.value || "").lastIndexOf("."); if (dot > 0) els.dialogInput.setSelectionRange(0, dot); else els.dialogInput.select(); } else { els.dialogOk.focus(); }
+  });
+ }
+ async function afterMutation(task, successText) {
+  setBusy(true);
+  try { await task(); var refreshed = await load(current, true); if (refreshed) showNotice(successText, "success"); }
+  catch (e) { showNotice(e.message, "error"); setBusy(false); }
+ }
+ async function newFolder() {
+  if (busy) return;
+  var name = await askDialog({title:"新建文件夹", message:"将在当前文件夹「" + (current || "机内存储") + "」中创建。", input:true, placeholder:"文件夹名称", confirmText:"创建"});
+  if (name === null) return;
+  await afterMutation(function () { return api("api/mkdir", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({path:current, name:name})}); }, "已新建文件夹「" + name + "」");
+ }
+ async function renameEntry(e) {
+  if (busy) return;
+  var name = await askDialog({title:"重命名", message:"原名称：" + e.name, input:true, value:e.name, confirmText:"保存"});
+  if (name === null || name === e.name) return;
+  var p = fullPath(e.name);
+  await afterMutation(function () { return api("api/rename", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({path:p, newName:name})}); }, "已重命名为「" + name + "」");
+ }
+ async function deleteEntry(e) {
+  if (busy) return;
+  var isDir = e.kind === "dir", p = fullPath(e.name);
+  var yes = await askDialog({title:"删除" + (isDir ? "文件夹" : "文件") + "？", message:(isDir ? "将删除文件夹「" + e.name + "」及里面的全部内容。" : "将删除文件「" + e.name + "」。") + "删除后无法从回收站恢复。", confirmText:"确认删除", danger:true});
+  if (!yes) return;
+  await afterMutation(function () { return api("api/delete", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({path:p})}); }, "已删除「" + e.name + "」");
+ }
+ function setProgress(label, pct) { els.progress.hidden = false; els.progressName.textContent = label; els.progressPct.textContent = pct + "%"; els.progressBar.style.width = pct + "%"; }
+ function uploadOne(file, target, overwrite, label) {
+  return new Promise(function (resolve, reject) {
+   var xhr = new XMLHttpRequest();
+   xhr.open("PUT", "api/upload?path=" + encodeURIComponent(target) + "&overwrite=" + (overwrite ? "1" : "0"), true);
+   xhr.setRequestHeader("X-UFI-File", "1");
+   xhr.upload.onprogress = function (ev) { if (ev.lengthComputable && ev.total > 0) setProgress(label + " · " + file.name, Math.min(100, Math.floor(ev.loaded / ev.total * 100))); };
+   xhr.onload = function () { var d = null; try { d = JSON.parse(xhr.responseText); } catch (e) {} if (xhr.status >= 200 && xhr.status < 300 && d && d.ok) { resolve(d); } else { var err = new Error((d && d.error) || ("上传失败（HTTP " + xhr.status + "）")); err.status = xhr.status; reject(err); } };
+   xhr.onerror = function () { reject(new Error("上传中断，请检查网络连接后重试")); };
+   xhr.onabort = function () { reject(new Error("上传已取消")); };
+   xhr.send(file);
+  });
+ }
+ async function uploadFiles(files) {
+  if (busy || !files || !files.length) return;
+  hideNotice(); setBusy(true);
+  var done = 0, skipped = 0, index = 0;
+  try {
+   for (index = 0; index < files.length; index++) {
+    var file = files[index], label = "正在上传 " + (index + 1) + "/" + files.length, target;
+    try { target = current ? current + "/" + file.name : file.name; } catch (e) {}
+    if (/[\/\\\u0000-\u001f\u007f]/.test(file.name) || new TextEncoder().encode(file.name).length > 255) { skipped++; continue; }
+    var overwrite = false;
+    while (true) {
+     setProgress(label + " · " + file.name, 0);
+     try { await uploadOne(file, target, overwrite, label); done++; break; }
+     catch (err) {
+      if (err.status === 409 && err.message.indexOf("同名文件已存在") >= 0) {
+       var ok = await askDialog({title:"覆盖同名文件？", message:"当前文件夹里已经有「" + file.name + "」。\n只有确认后才会替换，上传中断时原文件保持不变。", confirmText:"覆盖", cancelText:"跳过"});
+       if (!ok) { skipped++; break; }
+       overwrite = true; continue;
+      }
+      throw err;
+     }
+    }
+   }
+   var refreshed = await load(current, true);
+   if (refreshed) { var msg = done ? "上传完成，共 " + done + " 个文件" : "没有上传文件"; if (skipped) msg += "，跳过 " + skipped + " 个"; showNotice(msg, done ? "success" : "", false); }
+  } catch (err) {
+   var failMsg = "上传失败：" + err.message; if (done) failMsg += "（此前已成功上传 " + done + " 个）";
+   await load(current, true); showNotice(failMsg, "error");
+  } finally { els.progress.hidden = true; els.picker.value = ""; setBusy(false); }
+ }
+ els.refresh.addEventListener("click", function () { if (!busy) load(current, false); });
+ els.up.addEventListener("click", function () { if (busy || !current) return; var i = current.lastIndexOf("/"); load(i >= 0 ? current.slice(0, i) : "", false); });
+ els.mkdir.addEventListener("click", newFolder);
+ els.upload.addEventListener("click", function () { if (!busy) els.picker.click(); });
+ els.picker.addEventListener("change", function () { uploadFiles(Array.from(els.picker.files || [])); });
+ load("", false);
+})();
+</script>
+</body>
+</html>
