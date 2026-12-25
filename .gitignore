@@ -1,0 +1,6 @@
+/dist/
+/.gocache/
+/.gopath/
+*.exe
+*.log
+state.json
